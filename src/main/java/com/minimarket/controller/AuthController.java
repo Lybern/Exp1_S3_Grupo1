@@ -13,16 +13,18 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.minimarket.dto.JwtResponse;
 import com.minimarket.dto.LoginRequest;
 import com.minimarket.dto.PublicRegisterRequest;
 import com.minimarket.dto.RegisterRequest;
 import com.minimarket.entity.Rol;
 import com.minimarket.entity.Usuario;
+import com.minimarket.exception.AccountBlockedException;
 import com.minimarket.exception.BadRequestException;
 import com.minimarket.exception.NotFoundException;
 import com.minimarket.repository.RolRepository;
 import com.minimarket.repository.UsuarioRepository;
-import com.minimarket.security.model.SuspiciousActivityService;
+import com.minimarket.security.monitor.SuspiciousActivityService;
 import com.minimarket.security.util.JwtUtil;
 import com.minimarket.security.util.XssSanitizer;
 
@@ -141,6 +143,10 @@ public class AuthController {
             throw new BadRequestException("El usuario y la contraseña son obligatorios.");
         }
 
+        if (suspiciousActivityService.isAccountBlocked(request, loginRequest.getUsername())) {
+            throw new AccountBlockedException("Cuenta bloqueada temporalmente por demasiados intentos fallidos. Intente más tarde.");
+        }
+
         try {
             authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(
@@ -159,6 +165,6 @@ public class AuthController {
 
         String token = jwtUtil.generateToken(usuarioBD);
 
-        return ResponseEntity.ok(Map.of("token", token));
+        return ResponseEntity.ok(new JwtResponse(token));
     }
 }

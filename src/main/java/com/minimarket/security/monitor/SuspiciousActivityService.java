@@ -1,4 +1,4 @@
-package com.minimarket.security.model;
+package com.minimarket.security.monitor;
 
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
@@ -42,6 +42,18 @@ public class SuspiciousActivityService {
             if (count >= FAILED_LOGIN_THRESHOLD) {
                 log.warn("SuspiciousActivity: threshold reached for failed logins (user/ip={}): {}", key, count);
             }
+        }
+    }
+
+    public boolean isAccountBlocked(HttpServletRequest req, String username) {
+        String key = "FAILED_LOGIN:" + (username == null ? clientIp(req) : username + "@" + clientIp(req));
+        List<Long> list = failedLoginTimestamps.get(key);
+        if (list == null) {
+            return false;
+        }
+        synchronized (list) {
+            pruneOld(list);
+            return list.size() >= FAILED_LOGIN_THRESHOLD;
         }
     }
 

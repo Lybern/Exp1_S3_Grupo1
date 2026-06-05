@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 import java.io.IOException;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import com.minimarket.security.model.SuspiciousActivityService;
+import com.minimarket.security.monitor.SuspiciousActivityService;
 
 @Component
 public class CustomAccessDeniedHandler implements AccessDeniedHandler {

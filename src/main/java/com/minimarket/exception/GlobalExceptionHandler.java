@@ -19,7 +19,7 @@ import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
-import com.minimarket.security.model.SuspiciousActivityService;
+import com.minimarket.security.monitor.SuspiciousActivityService;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -81,6 +81,18 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     // Maneja los bloqueos de seguridad cuando un usuario autenticado intenta acceder a un recurso sin los roles necesarios. Devuelve un 403.
+    @ExceptionHandler(AccountBlockedException.class)
+    public ResponseEntity<ErrorResponse> handleAccountBlocked(AccountBlockedException ex, WebRequest req) {
+        log.warn("Account blocked: {}", ex.getMessage());
+        ErrorResponse body = new ErrorResponse(
+                ex.getMessage(),
+                423, // 423 Locked
+                req.getDescription(false),
+                LocalDateTime.now()
+        );
+        return ResponseEntity.status(423).body(body);
+    }
+
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ErrorResponse> handleAccessDenied(AccessDeniedException ex, WebRequest req) {
         log.warn("Acceso denegado (403): Intento de acceso sin permisos a URI: {}", req.getDescription(false));

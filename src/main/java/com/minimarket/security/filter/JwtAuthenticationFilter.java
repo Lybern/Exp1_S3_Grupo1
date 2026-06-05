@@ -12,7 +12,7 @@ import org.springframework.security.web.authentication.WebAuthenticationDetailsS
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-import com.minimarket.security.model.SuspiciousActivityService;
+import com.minimarket.security.monitor.SuspiciousActivityService;
 import com.minimarket.security.service.CustomUserDetailsService;
 import com.minimarket.security.util.JwtUtil;
 
