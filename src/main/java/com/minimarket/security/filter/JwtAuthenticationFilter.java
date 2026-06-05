@@ -25,7 +25,7 @@ import jakarta.servlet.http.HttpServletResponse;
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
-    private static final Logger logger = LoggerFactory.getLogger(JwtAuthenticationFilter.class);
+    private static final Logger log = LoggerFactory.getLogger(JwtAuthenticationFilter.class);
 
     @Autowired
     private JwtUtil jwtUtil;
@@ -40,9 +40,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
 
-        logger.debug("ENTRO AL FILTRO JWT");
-        logger.debug("URI: {}", request.getRequestURI());
-        logger.debug("HEADER AUTH: {}", request.getHeader("Authorization"));
+        log.debug("ENTRO AL FILTRO JWT");
+        log.debug("URI: {}", request.getRequestURI());
+        log.debug("HEADER AUTH: {}", request.getHeader("Authorization"));
 
         suspiciousActivityService.recordRequest(request); // Guardar el request
 
@@ -58,7 +58,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             } catch (JwtException ex) {
                 suspiciousActivityService.recordInvalidJwt(request, jwt, ex);
                 // token invalid or expired - ignore and let the entry point handle it
-                logger.error("Error validando el token JWT: {}", ex.getMessage());
+                log.error("Error validando el token JWT: {}", ex.getMessage());
                 suspiciousActivityService.recordInvalidJwt(request, jwt, ex);
             }
         }

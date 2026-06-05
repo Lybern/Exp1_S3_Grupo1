@@ -37,11 +37,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     // Maneja errores de recursos no encontrados (Ej: cuando se busca un usuario que no existe). Devuelve un 404.
     @ExceptionHandler(NotFoundException.class)
     public ResponseEntity<ErrorResponse> handleNotFound(NotFoundException ex, WebRequest req) {
-        log.warn("Recurso no encontrado: {} - URI: {}", ex.getMessage(), req.getDescription(false));
+        String path = req != null ? req.getDescription(false) : "Desconocido";
+        log.warn("Recurso no encontrado: {} - URI: {}", ex.getMessage(), path);
         ErrorResponse body = new ErrorResponse(
                 ex.getMessage(),
                 HttpStatus.NOT_FOUND.value(),
-                req.getDescription(false),
+                path,
                 LocalDateTime.now()
         );
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(body);
@@ -50,11 +51,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     // Maneja errores por peticiones incorrectas (Ej: si el usuario envía datos erróneos). Devuelve un 400.
     @ExceptionHandler(BadRequestException.class)
     public ResponseEntity<ErrorResponse> handleBadRequest(BadRequestException ex, WebRequest req) {
-        log.warn("Petición incorrecta (Bad Request): {} - URI: {}", ex.getMessage(), req.getDescription(false));
+        String path = req != null ? req.getDescription(false) : "Desconocido";
+        log.warn("Petición incorrecta (Bad Request): {} - URI: {}", ex.getMessage(), path);
         ErrorResponse body = new ErrorResponse(
                 ex.getMessage(),
                 HttpStatus.BAD_REQUEST.value(),
-                req.getDescription(false),
+                path,
                 LocalDateTime.now()
         );
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
@@ -71,10 +73,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             suspiciousActivityService.recordFailedLogin(httpReq, null);
         }
         
+        String path = req != null ? req.getDescription(false) : "Desconocido";
+
         ErrorResponse body = new ErrorResponse(
                 "Invalid username or password",
                 HttpStatus.UNAUTHORIZED.value(),
-                req.getDescription(false),
+                path,
                 LocalDateTime.now()
         );
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(body);
@@ -83,11 +87,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     // Maneja los bloqueos de seguridad cuando un usuario autenticado intenta acceder a un recurso sin los roles necesarios. Devuelve un 403.
     @ExceptionHandler(AccountBlockedException.class)
     public ResponseEntity<ErrorResponse> handleAccountBlocked(AccountBlockedException ex, WebRequest req) {
+        String path = req != null ? req.getDescription(false) : "Desconocido";
         log.warn("Account blocked: {}", ex.getMessage());
         ErrorResponse body = new ErrorResponse(
                 ex.getMessage(),
                 423, // 423 Locked
-                req.getDescription(false),
+                path,
                 LocalDateTime.now()
         );
         return ResponseEntity.status(423).body(body);
@@ -95,11 +100,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ErrorResponse> handleAccessDenied(AccessDeniedException ex, WebRequest req) {
-        log.warn("Acceso denegado (403): Intento de acceso sin permisos a URI: {}", req.getDescription(false));
+        String path = req != null ? req.getDescription(false) : "Desconocido";
+        log.warn("Acceso denegado (403): Intento de acceso sin permisos a URI: {}", path);
         ErrorResponse body = new ErrorResponse(
                 "No tiene los permisos suficientes para acceder a este recurso.",
                 HttpStatus.FORBIDDEN.value(),
-                req.getDescription(false),
+                path,
                 LocalDateTime.now()
         );
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
@@ -108,13 +114,14 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     // Un "salvavidas" final. Captura CUALQUIER otra excepción (Error 500) que no hayamos contemplado arriba.
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGeneral(Exception ex, WebRequest req) {
+        String path = req != null ? req.getDescription(false) : "Desconocido";
         // Usamos log.error y le pasamos 'ex' para que los desarrolladores puedan ver todo el rastro (stack trace) del error en consola.
-        log.error("Error interno del servidor no controlado en la URI: {}", req.getDescription(false), ex);
+        log.error("Error interno del servidor no controlado en la URI: {}", path, ex);
         // Pero al cliente solo le devolvemos un mensaje genérico para no revelar detalles sensibles o de la base de datos.
         ErrorResponse body = new ErrorResponse(
                 "Ha ocurrido un error interno en el servidor.",
                 HttpStatus.INTERNAL_SERVER_ERROR.value(),
-                req.getDescription(false),
+                path,
                 LocalDateTime.now()
         );
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(body);
@@ -131,10 +138,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         // Guardamos el error en una variable local para evitar la advertencia de posible puntero nulo
         FieldError fieldError = ex.getFieldError();
         String errorMessage = fieldError != null ? fieldError.getDefaultMessage() : "Error de validación";
+        String path = request != null ? request.getDescription(false) : "Desconocido";
+        
         ErrorResponse body = new ErrorResponse(
                 errorMessage,
                 HttpStatus.BAD_REQUEST.value(),
-                request.getDescription(false),
+                path,
                 LocalDateTime.now()
         );
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
