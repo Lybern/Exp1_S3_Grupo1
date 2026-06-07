@@ -18,6 +18,7 @@ import com.minimarket.security.exception.CustomAccessDeniedHandler;
 import com.minimarket.security.exception.JwtAuthenticationEntryPoint;
 import com.minimarket.security.filter.JwtAuthenticationFilter;
 import com.minimarket.security.service.CustomUserDetailsService;
+
 @Configuration
 @EnableMethodSecurity
 public class SecurityConfig {

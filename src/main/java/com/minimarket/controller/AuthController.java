@@ -22,8 +22,8 @@ import com.minimarket.entity.Usuario;
 import com.minimarket.exception.AccountBlockedException;
 import com.minimarket.exception.BadRequestException;
 import com.minimarket.exception.NotFoundException;
-import com.minimarket.repository.RolRepository;
-import com.minimarket.repository.UsuarioRepository;
+import com.minimarket.service.RolService; 
+import com.minimarket.service.UsuarioService; 
 import com.minimarket.security.monitor.SuspiciousActivityService;
 import com.minimarket.security.util.JwtUtil;
 import com.minimarket.security.util.XssSanitizer;
@@ -34,29 +34,30 @@ import jakarta.servlet.http.HttpServletRequest;
 @RequestMapping("/api/auth")
 public class AuthController {
 
-    private final UsuarioRepository usuarioRepository;
-    private final RolRepository rolRepository;
+    private final UsuarioService usuarioService;
+    private final RolService rolService;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final JwtUtil jwtUtil;
     private final SuspiciousActivityService suspiciousActivityService;
 
     public AuthController(
-            UsuarioRepository usuarioRepository,
-            RolRepository rolRepository,
+            UsuarioService usuarioService, 
+            RolService rolService, 
             PasswordEncoder passwordEncoder,
             AuthenticationManager authenticationManager,
             JwtUtil jwtUtil,
             SuspiciousActivityService suspiciousActivityService
     ) {
-        this.usuarioRepository = usuarioRepository;
-        this.rolRepository = rolRepository;
+        this.usuarioService = usuarioService; 
+        this.rolService = rolService; 
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
         this.jwtUtil = jwtUtil;
         this.suspiciousActivityService = suspiciousActivityService;
     }
 
+    // Endpoint para registro interno (administradores), con validaciones adicionales.
     @PostMapping("/registro-interno")
     public ResponseEntity<?> registroInterno(@RequestBody RegisterRequest request) {
 
@@ -67,7 +68,7 @@ public class AuthController {
 
         String safeUsername = XssSanitizer.sanitize(request.getUsername());
 
-        if (usuarioRepository.findByUsername(safeUsername).isPresent()) {
+        if (usuarioService.findByUsername(safeUsername).isPresent()) { // Cambiado
             throw new BadRequestException("El usuario ya existe");
         }
         
@@ -75,7 +76,7 @@ public class AuthController {
             throw new BadRequestException("La contraseña debe tener mínimo 8 caracteres, al menos un número, una mayúscula, una minúscula y un carácter especial.");
         }
 
-        Rol rol = rolRepository
+        Rol rol = rolService 
                 .findByNombre("ROLE_" + request.getRol().toUpperCase())
                 .orElseThrow(() -> new NotFoundException("Rol no encontrado"));
 
@@ -84,7 +85,7 @@ public class AuthController {
         usuario.setPassword(passwordEncoder.encode(request.getPassword()));
         usuario.setRoles(Set.of(rol));
 
-        usuarioRepository.save(usuario);
+        usuarioService.save(usuario);
 
         return ResponseEntity.ok(
                 Map.of(
@@ -95,6 +96,8 @@ public class AuthController {
         );
     }
 
+
+    // Endpoint para registro público (clientes), define el rol por defecto.
     @PostMapping("/register")
     public ResponseEntity<?> publicRegister(@RequestBody PublicRegisterRequest request) {
 
@@ -105,7 +108,7 @@ public class AuthController {
 
         String safeUsername = XssSanitizer.sanitize(request.getUsername());
 
-        if (usuarioRepository.findByUsername(safeUsername).isPresent()) {
+        if (usuarioService.findByUsername(safeUsername).isPresent()) { // Cambiado
             throw new BadRequestException("El usuario ya existe");
         }
         
@@ -113,7 +116,7 @@ public class AuthController {
             throw new BadRequestException("La contraseña debe tener mínimo 8 caracteres, al menos un número, una mayúscula, una minúscula y un carácter especial.");
         }
 
-        Rol rolCliente = rolRepository
+        Rol rolCliente = rolService
                 .findByNombre("ROLE_CLIENTE")
                 .orElseThrow(() -> new NotFoundException("Rol CLIENTE no encontrado"));
 
@@ -122,7 +125,7 @@ public class AuthController {
         usuario.setPassword(passwordEncoder.encode(request.getPassword()));
         usuario.setRoles(Set.of(rolCliente));
 
-        usuarioRepository.save(usuario);
+        usuarioService.save(usuario); 
 
         return ResponseEntity.ok(
                 Map.of(
@@ -134,7 +137,7 @@ public class AuthController {
     }
 
 
-
+    // Endpoint para login, con protección contra ataques de fuerza bruta.
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginRequest loginRequest, HttpServletRequest request) {
 
@@ -159,7 +162,7 @@ public class AuthController {
             throw new BadRequestException("Credenciales inválidas");
         }
 
-        Usuario usuarioBD = usuarioRepository
+        Usuario usuarioBD = usuarioService 
                 .findByUsername(loginRequest.getUsername())
                 .orElseThrow(() -> new NotFoundException("Usuario no encontrado"));
 

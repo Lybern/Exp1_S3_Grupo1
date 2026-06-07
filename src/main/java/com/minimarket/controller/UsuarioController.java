@@ -1,7 +1,11 @@
 package com.minimarket.controller;
 
+import com.minimarket.dto.UsuarioUpdateDTO; // Ajustado a tu nomenclatura
+import com.minimarket.entity.Rol;
 import com.minimarket.entity.Usuario;
+import com.minimarket.service.RolService;
 import com.minimarket.service.UsuarioService;
+import com.minimarket.exception.NotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -9,14 +13,19 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/usuarios")
-@PreAuthorize("hasRole('GERENTE')") // Defensa en profundidad recomendada por el profesor
+@PreAuthorize("hasRole('GERENTE')")
 public class UsuarioController {
 
     @Autowired
     private UsuarioService usuarioService;
+
+    @Autowired
+    private RolService rolService;
 
     @GetMapping
     public List<Usuario> listarUsuarios() {
@@ -26,32 +35,37 @@ public class UsuarioController {
     @GetMapping("/{id}")
     public ResponseEntity<Usuario> obtenerUsuarioPorId(@PathVariable Long id) {
         Optional<Usuario> usuario = usuarioService.findById(id);
-        return usuario.map(ResponseEntity::ok) // Si el usuario existe, devuelve 200 OK con el usuario
-                .orElseGet(() -> ResponseEntity.notFound().build()); // Si no, devuelve 404
-    }
-
-    @PostMapping
-    public Usuario guardarUsuario(@RequestBody Usuario usuario) {
-        return usuarioService.save(usuario);
+        return usuario.map(ResponseEntity::ok) 
+                .orElseGet(() -> ResponseEntity.notFound().build()); 
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Usuario> actualizarUsuario(@PathVariable Long id, @RequestBody Usuario usuario) {
-        Optional<Usuario> usuarioExistente = usuarioService.findById(id);
-        if (usuarioExistente.isPresent()) {
-            usuario.setId(id);
-            return ResponseEntity.ok(usuarioService.save(usuario));
+    public ResponseEntity<Usuario> actualizarUsuario(@PathVariable Long id, @RequestBody UsuarioUpdateDTO updateDTO) {
+        Usuario usuarioExistente = usuarioService.findById(id)
+                .orElseThrow(() -> new NotFoundException("Usuario no encontrado"));
+
+        if (updateDTO.getUsername() != null) {
+            usuarioExistente.setUsername(updateDTO.getUsername());
         }
-        return ResponseEntity.notFound().build();
+
+        if (updateDTO.getRoles() != null) {
+            Set<Rol> nuevosRoles = updateDTO.getRoles().stream()
+                    .map(nombreRol -> rolService.findByNombre("ROLE_" + nombreRol.toUpperCase())
+                            .orElseThrow(() -> new NotFoundException("Rol " + nombreRol + " no encontrado")))
+                    .collect(Collectors.toSet());
+            usuarioExistente.setRoles(nuevosRoles);
+        }
+
+        return ResponseEntity.ok(usuarioService.save(usuarioExistente));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminarUsuario(@PathVariable Long id) {
         Optional<Usuario> usuario = usuarioService.findById(id);
-        if (usuario.isPresent()) { // Verifica si el usuario existe
-            usuarioService.deleteById(id); // Elimina al usuario
-            return ResponseEntity.noContent().build(); // Respuesta 204 (sin contenido)
+        if (usuario.isPresent()) { 
+            usuarioService.deleteById(id); 
+            return ResponseEntity.noContent().build(); 
         }
-        return ResponseEntity.notFound().build(); // Respuesta 404 (no encontrado)
+        return ResponseEntity.notFound().build(); 
     }
 }
